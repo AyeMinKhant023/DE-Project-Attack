@@ -28,9 +28,13 @@ def discover_targets():
     app_url = os.getenv("TARGET_APP_URL")
     db_endpoint = os.getenv("TARGET_DB_ENDPOINT")
     kms_arn = os.getenv("TARGET_KMS_ARN")
+    eks_cluster_name = os.getenv("TARGET_EKS_CLUSTER")
+    remediation_lambda_name = os.getenv("TARGET_REMEDIATION_LAMBDA")
+    remediation_log_group = os.getenv("TARGET_REMEDIATION_LOG_GROUP")
+    web_acl_name = os.getenv("TARGET_WEB_ACL_NAME", "de-project-web-acl")
 
     # 1. Try Terraform Output if running alongside infrastructure repo
-    if not (alb_dns and db_endpoint and kms_arn):
+    if not (alb_dns and db_endpoint and kms_arn and eks_cluster_name and remediation_lambda_name):
         tf_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'DE Project'))
         if os.path.exists(tf_dir):
             try:
@@ -47,6 +51,9 @@ def discover_targets():
                     app_url = app_url or outputs.get('application_url', {}).get('value')
                     db_endpoint = db_endpoint or outputs.get('db_endpoint', {}).get('value')
                     kms_arn = kms_arn or outputs.get('rds_kms_key_arn', {}).get('value')
+                    eks_cluster_name = eks_cluster_name or outputs.get('eks_cluster_name', {}).get('value')
+                    remediation_lambda_name = remediation_lambda_name or outputs.get('remediation_lambda_name', {}).get('value')
+                    remediation_log_group = remediation_log_group or outputs.get('remediation_log_group', {}).get('value')
             except Exception:
                 pass
 
@@ -76,12 +83,25 @@ def discover_targets():
         except Exception:
             pass
 
+    if not eks_cluster_name:
+        try:
+            eks = boto3.client('eks', region_name=AWS_REGION)
+            if 'de-project-eks' in eks.list_clusters().get('clusters', []):
+                eks_cluster_name = 'de-project-eks'
+        except Exception:
+            pass
+
     return {
         "alb_dns_name": alb_dns,
         "application_url": app_url or (f"http://{alb_dns}" if alb_dns else None),
         "db_endpoint": db_endpoint,
         "rds_kms_key_arn": kms_arn,
-        "aws_region": AWS_REGION
+        "eks_cluster_name": eks_cluster_name,
+        "remediation_lambda_name": remediation_lambda_name or "de-project-waf-remediate",
+        "remediation_log_group": remediation_log_group or "/aws/lambda/de-project-waf-remediate",
+        "web_acl_name": web_acl_name,
+        "aws_region": AWS_REGION,
     }
+
 
 TARGETS = discover_targets()

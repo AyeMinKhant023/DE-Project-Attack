@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security & Chaos Command Center | {{ student_id }}</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container { max-width: 1260px; margin: 0 auto; padding: 20px 24px 48px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      background: #1e293b; border: 1px solid var(--border); color: var(--text);
+    }
+    .pill.ok { background: rgba(34, 197, 94, 0.14); border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .pill.bad { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .pill.warn { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+
+    .target-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 18px;
+    }
+    .target-item label { display: block; font-size: 0.74rem; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+    .target-item .val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; word-break: break-all; }
+    .target-item input {
+      width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 8px; border-radius: 6px; font-family: ui-monospace, monospace; font-size: 0.82rem;
+    }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .tab-btn {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.94rem;
+    }
+    .tab-btn.active { background: var(--accent); color: #082f49; border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin-bottom: 18px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 1.15rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+    .btn {
+      background: var(--accent); color: #082f49; border: none; border-radius: 8px;
+      padding: 10px 16px; font-weight: 700; cursor: pointer; font-size: 0.9rem;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-amber { background: var(--amber); color: #1c1917; }
+    .btn-green { background: var(--green); color: #052e16; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .stat-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .stat-label { font-size: 0.76rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .stat-value { font-size: 1.55rem; font-weight: 800; margin-top: 4px; }
+
+    .probe-banner {
+      margin-top: 14px; padding: 14px 16px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--panel-2); display: none;
+    }
+    .probe-banner.show { display: block; }
+    .logs-box {
+      background: #020617; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-family: ui-monospace, monospace; font-size: 0.8rem;
+      max-height: 240px; overflow-y: auto; white-space: pre-wrap;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .field input {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 10px; border-radius: 8px; width: 130px; font-weight: 700;
+    }
+    .note { color: var(--muted); font-size: 0.84rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Security & Chaos Validation Command Center</h1>
+      <div class="subtitle">{{ project_name }} &middot; {{ course_code }} &middot; {{ student_name }} ({{ student_id }})</div>
+    </div>
+    <div class="row">
+      <span class="pill" id="region-pill">Region: {{ targets.aws_region }}</span>
+      <button class="btn btn-secondary" onclick="refreshTargets()">Refresh AWS Targets</button>
+    </div>
+  </header>
+
+  <section class="target-bar">
+    <div class="target-item">
+      <label>Public Ingress (ALB URL)</label>
+      <input id="input-app-url" value="{{ targets.application_url or '' }}" placeholder="http://de-project-alb-....amazonaws.com">
+    </div>
+    <div class="target-item">
+      <label>RDS Endpoint (Air-Gapped)</label>
+      <div class="val" id="val-db">{{ targets.db_endpoint or 'Not deployed' }}</div>
+    </div>
+    <div class="target-item">
+      <label>EKS Cluster (Phase 6)</label>
+      <div class="val" id="val-eks">{{ targets.eks_cluster_name or 'Not deployed' }}</div>
+    </div>
+    <div class="target-item">
+      <label>WAF WebACL / Remediation Lambda</label>
+      <div class="val" id="val-waf">{{ targets.web_acl_name }} &rarr; {{ targets.remediation_lambda_name }}</div>
+    </div>
+  </section>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tab-bas', this)">1. Phase 4: WAF & Perimeter BAS</button>
+    <button class="tab-btn" onclick="switchTab('tab-waf', this)">2. Phase 7: Auto-Remediation Monitor</button>
+    <button class="tab-btn" onclick="switchTab('tab-chaos', this)">3. Phase 8: Chaos & Latency Benchmark</button>
+  </div>
+
+  <!-- TAB 1: PHASE 4 BAS & QUICK PROBES -->
+  <div id="tab-bas" class="tab-panel active">
+    <div class="card">
+      <h2>Live 1-Click Attack Sandbox (Advisor-Friendly Web Demo)</h2>
+      <p class="note">Dispatch real HTTP payloads to the ALB from the browser without opening a terminal.</p>
+      <div class="row">
+        <button class="btn btn-green" onclick="fireProbe('normal')">Send Normal Traffic (GET /)</button>
+        <button class="btn btn-danger" onclick="fireProbe('sqli')">Fire SQL Injection (OWASP A03)</button>
+        <button class="btn btn-amber" onclick="fireProbe('xss')">Fire XSS Payload (&lt;script&gt;)</button>
+      </div>
+      <div id="probe-result" class="probe-banner"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <h2>Table 4-2: Multi-Vector Breach & Attack Simulation (BAS)</h2>
+          <p class="note" style="margin:0;">Verifies L4 closed ports (22, 5000, 3306), RDS Air-Gap, L7 SQLi/XSS blocks, WAF Rate Limit, and KMS CMK encryption.</p>
+        </div>
+        <button class="btn" id="btn-run-bas" onclick="runFullBas()">Run Full BAS Matrix</button>
+      </div>
+      <div id="bas-summary" style="margin-top: 12px;"></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Vector</th>
+            <th>Security Check</th>
+            <th>Target</th>
+            <th>Expected</th>
+            <th>Observed Result</th>
+            <th>Latency</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="bas-tbody">
+          <tr><td colspan="7" class="note">Click <strong>Run Full BAS Matrix</strong> to probe live AWS infrastructure.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: PHASE 7 WAF DRIFT & AUTO-REMEDIATION -->
+  <div id="tab-waf" class="tab-panel">
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <h2>Phase 7: Event-Driven WAF Drift Monitor</h2>
+          <p class="note" style="margin:0;">Simulates accidental removal of <code>AWSManagedRulesSQLiRuleSet</code> and measures MTTR until EventBridge + Lambda restores it.</p>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary" onclick="loadWafPosture()">Refresh WAF Posture</button>
+          <button class="btn btn-danger" id="btn-trigger-drift" onclick="triggerDrift()">Simulate WAF Drift (Delete SQLi Rule)</button>
+        </div>
+      </div>
+
+      <div id="drift-stopwatch" class="probe-banner"></div>
+      <div class="grid-3" id="waf-rule-cards" style="margin-top: 16px;"></div>
+
+      <h3 style="margin: 18px 0 8px; font-size: 0.98rem;">Live Remediation Lambda Logs (<code>/aws/lambda/de-project-waf-remediate</code>)</h3>
+      <div id="waf-logs" class="logs-box">Waiting for inspection...</div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PHASE 8 CHAOS & LATENCY BENCHMARK -->
+  <div id="tab-chaos" class="tab-panel">
+    <div class="card">
+      <h2>Phase 8: Multi-Round EKS Chaos & WAF Benchmark Runner</h2>
+      <p class="note">Run multiple benchmark rounds before presentation day to build slide tables, or run a live round on stage. Tip: keep total requests under 90 per 5 minutes so WAF <code>RateLimitPerIP</code> (100/5m) stays dedicated to rate-limit tests.</p>
+      <div class="row" style="margin-top: 10px;">
+        <div class="field">
+          <label>Rounds</label>
+          <input id="cfg-rounds" type="number" value="3" min="1" max="15">
+        </div>
+        <div class="field">
+          <label>Normal Req / Round</label>
+          <input id="cfg-normal" type="number" value="10" min="2" max="50">
+        </div>
+        <div class="field">
+          <label>Attack Req / Round</label>
+          <input id="cfg-attack" type="number" value="6" min="2" max="40">
+        </div>
+        <div class="field">
+          <label>Concurrency</label>
+          <input id="cfg-concurrency" type="number" value="4" min="1" max="12">
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; margin-top:18px; cursor:pointer; font-size:0.9rem;">
+          <input id="cfg-crash" type="checkbox" style="width:16px; height:16px;"> Inject Pod Crash (<code>/simulate-crash</code>) each round
+        </label>
+      </div>
+      <div class="row" style="margin-top: 14px;">
+        <button class="btn" id="btn-run-chaos" onclick="runChaosBenchmark()">Run Benchmark Rounds</button>
+        <a class="btn btn-secondary" href="/api/chaos/export/csv">Export CSV</a>
+        <a class="btn btn-secondary" href="/api/chaos/export/md">Export Markdown (Slides)</a>
+        <button class="btn btn-secondary" onclick="clearChaosHistory()">Reset History</button>
+      </div>
+    </div>
+
+    <div class="grid-4" id="chaos-stats"></div>
+
+    <div class="card">
+      <h2>Visual Telemetry (Offline Inline SVG Charts)</h2>
+      <div class="grid-3">
+        <div>
+          <div class="note" style="margin-bottom:6px;">Latency Across Rounds (Mean vs P95 in ms)</div>
+          <svg id="chart-latency" viewBox="0 0 460 200" style="width:100%; background:#020617; border:1px solid var(--border); border-radius:8px;"></svg>
+        </div>
+        <div>
+          <div class="note" style="margin-bottom:6px;">Availability % vs WAF Block Rate %</div>
+          <svg id="chart-rates" viewBox="0 0 460 200" style="width:100%; background:#020617; border:1px solid var(--border); border-radius:8px;"></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Saved Benchmark History (Persisted Across Sessions)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Round</th>
+            <th>Timestamp (UTC)</th>
+            <th>Availability</th>
+            <th>WAF Block Rate</th>
+            <th>Mean (ms)</th>
+            <th>P50 (ms)</th>
+            <th>P95 (ms)</th>
+            <th>P99 (ms)</th>
+            <th>Pod Crash</th>
+          </tr>
+        </thead>
+        <tbody id="chaos-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  let INITIAL_HISTORY = {{ history | tojson }};
+  let INITIAL_SUMMARY = {{ summary | tojson }};
+  let driftTimer = null;
+  let driftStartedMs = null;
+
+  function switchTab(id, btn) {
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    btn.classList.add("active");
+    if (id === "tab-waf") loadWafPosture();
+  }
+
+  function getAppUrl() {
+    return document.getElementById("input-app-url").value.trim();
+  }
+
+  async function refreshTargets() {
+    const res = await fetch("/api/targets/refresh", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ application_url: getAppUrl() })
+    });
+    const data = await res.json();
+    const t = data.targets;
+    document.getElementById("input-app-url").value = t.application_url || "";
+    document.getElementById("val-db").textContent = t.db_endpoint || "Not deployed";
+    document.getElementById("val-eks").textContent = t.eks_cluster_name || "Not deployed";
+    document.getElementById("val-waf").textContent = `${t.web_acl_name} -> ${t.remediation_lambda_name}`;
+  }
+
+  async function fireProbe(type) {
+    const box = document.getElementById("probe-result");
+    box.className = "probe-banner show";
+    box.innerHTML = "Dispatching live HTTP probe...";
+    const res = await fetch("/api/bas/probe", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ type, app_url: getAppUrl() })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      box.innerHTML = `<span class="pill bad">ERROR</span> ${data.error}`;
+      return;
+    }
+    const p = data.probe;
+    const badge = p.passed ? '<span class="pill ok">EXPECTED BEHAVIOR</span>' : '<span class="pill bad">ALERT</span>';
+    const podInfo = p.pod_name ? ` &middot; Served by Pod: <code>${p.pod_name}</code>` : "";
+    box.innerHTML = `${badge} <strong>${p.label}</strong><br><span class="note">URL: <code>${p.url}</code> &middot; Outcome: <strong>${p.outcome}</strong> &middot; Latency: <strong>${p.elapsed_ms} ms</strong>${podInfo}</span>`;
+  }
+
+  async function runFullBas() {
+    const btn = document.getElementById("btn-run-bas");
+    btn.disabled = true;
+    btn.textContent = "Probing Infrastructure...";
+    const tbody = document.getElementById("bas-tbody");
+    tbody.innerHTML = '<tr><td colspan="7" class="note">Executing 5 BAS attack vectors (may take ~12 seconds for closed-port timeouts)...</td></tr>';
+    try {
+      await refreshTargets();
+      const res = await fetch("/api/bas/run", { method: "POST" });
+      const data = await res.json();
+      const r = data.report;
+      document.getElementById("bas-summary").innerHTML =
+        `<span class="pill ${r.passed_count === r.total_count ? 'ok' : 'warn'}">${r.passed_count} / ${r.total_count} Vectors Passed</span> <span class="note">Executed at ${r.timestamp_utc}</span>`;
+      tbody.innerHTML = r.vectors.map(v => `
+        <tr>
+          <td><strong>${v.vector_id}</strong></td>
+          <td>${v.name}</td>
+          <td><code>${v.target}</code></td>
+          <td>${v.expected}</td>
+          <td>${v.observed}</td>
+          <td>${v.latency_ms} ms</td>
+          <td><span class="pill ${v.status === 'PASSED' ? 'ok' : 'bad'}">${v.status}</span></td>
+        </tr>
+      `).join("");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Run Full BAS Matrix";
+    }
+  }
+
+  async function loadWafPosture() {
+    const res = await fetch("/api/waf/posture");
+    const d = await res.json();
+    const grid = document.getElementById("waf-rule-cards");
+    const logs = document.getElementById("waf-logs");
+
+    if (!d.available) {
+      grid.innerHTML = `<div class="stat-box"><span class="pill bad">WAF Unavailable</span><p class="note">${d.error}</p></div>`;
+      logs.textContent = d.error || "No CloudWatch logs available yet.";
+      return d;
+    }
+
+    grid.innerHTML = d.rules.map(r => `
+      <div class="stat-box">
+        <div class="row" style="justify-content:space-between;">
+          <span class="pill ${r.present ? 'ok' : 'bad'}">${r.present ? 'ACTIVE' : 'DRIFT / MISSING'}</span>
+          <span class="note">${r.priority !== null ? 'Priority ' + r.priority : '--'}</span>
+        </div>
+        <div style="font-weight:700; margin-top:8px;">${r.name}</div>
+        <div class="note" style="margin-top:4px;">${r.description}</div>
+      </div>
+    `).join("");
+
+    logs.textContent = d.logs.length
+      ? d.logs.map(l => `[${l.timestamp}] ${l.message}`).join("\n")
+      : "No recent Lambda remediation events recorded yet.";
+    return d;
+  }
+
+  async function triggerDrift() {
+    const btn = document.getElementById("btn-trigger-drift");
+    const banner = document.getElementById("drift-stopwatch");
+    btn.disabled = true;
+    banner.className = "probe-banner show";
+    banner.innerHTML = `<span class="pill warn">INJECTING DRIFT</span> Removing <code>AWSManagedRulesSQLiRuleSet</code> from AWS WAFv2...`;
+
+    const res = await fetch("/api/waf/drift", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ rule_name: "AWSManagedRulesSQLiRuleSet" })
+    });
+    const d = await res.json();
+    if (!d.ok) {
+      banner.innerHTML = `<span class="pill bad">FAILED</span> ${d.error}`;
+      btn.disabled = false;
+      return;
+    }
+
+    driftStartedMs = Date.now();
+    await loadWafPosture();
+    if (driftTimer) clearInterval(driftTimer);
+
+    driftTimer = setInterval(async () => {
+      const elapsedSec = ((Date.now() - driftStartedMs) / 1000).toFixed(1);
+      banner.innerHTML = `<span class="pill warn">DRIFT DETECTED — AUTO-HEALING</span> Waiting for EventBridge + Lambda to restore SQLi RuleSet... <strong>Elapsed: ${elapsedSec}s</strong>`;
+      const posture = await loadWafPosture();
+      if (posture.available && posture.all_baseline_present) {
+        clearInterval(driftTimer);
+        driftTimer = null;
+        banner.innerHTML = `<span class="pill ok">AUTO-REMEDIATED</span> Baseline rule restored automatically by Phase 7 Lambda! <strong>Measured MTTR: ${elapsedSec} seconds</strong>`;
+        btn.disabled = false;
+      } else if (parseFloat(elapsedSec) > 120) {
+        clearInterval(driftTimer);
+        driftTimer = null;
+        banner.innerHTML = `<span class="pill bad">TIMEOUT (120s)</span> Rule still missing. Check CloudTrail & Lambda logs below.`;
+        btn.disabled = false;
+      }
+    }, 1500);
+  }
+
+  async function runChaosBenchmark() {
+    const btn = document.getElementById("btn-run-chaos");
+    btn.disabled = true;
+    btn.textContent = "Running Benchmark...";
+    try {
+      const payload = {
+        app_url: getAppUrl(),
+        rounds: parseInt(document.getElementById("cfg-rounds").value, 10),
+        normal_requests: parseInt(document.getElementById("cfg-normal").value, 10),
+        attack_requests: parseInt(document.getElementById("cfg-attack").value, 10),
+        concurrency: parseInt(document.getElementById("cfg-concurrency").value, 10),
+        include_pod_crash: document.getElementById("cfg-crash").checked,
+      };
+      const res = await fetch("/api/chaos/benchmark", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.error || "Benchmark failed");
+        return;
+      }
+      renderHistory(data.history, data.summary);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Run Benchmark Rounds";
+    }
+  }
+
+  async function clearChaosHistory() {
+    const res = await fetch("/api/chaos/clear", { method: "POST" });
+    const data = await res.json();
+    renderHistory(data.history, data.summary);
+  }
+
+  function renderHistory(history, summary) {
+    document.getElementById("chaos-stats").innerHTML = `
+      <div class="stat-box"><div class="stat-label">Saved Rounds</div><div class="stat-value">${summary.total_rounds}</div></div>
+      <div class="stat-box"><div class="stat-label">Avg Availability</div><div class="stat-value" style="color:var(--green)">${summary.avg_availability_pct}%</div></div>
+      <div class="stat-box"><div class="stat-label">Avg WAF Block Rate</div><div class="stat-value" style="color:var(--accent)">${summary.avg_waf_block_pct}%</div></div>
+      <div class="stat-box"><div class="stat-label">Avg P95 Latency</div><div class="stat-value">${summary.avg_p95_ms} ms</div></div>
+    `;
+
+    const tbody = document.getElementById("chaos-tbody");
+    tbody.innerHTML = history.length ? history.map(r => `
+      <tr>
+        <td><strong>#${r.round_number}</strong></td>
+        <td>${r.timestamp_utc}</td>
+        <td><span class="pill ${r.availability_pct >= 99 ? 'ok' : 'warn'}">${r.availability_pct}%</span> (${r.normal_ok}/${r.normal_total})</td>
+        <td><span class="pill ${r.waf_block_rate_pct === 100 ? 'ok' : 'bad'}">${r.waf_block_rate_pct}%</span> (${r.waf_blocked}/${r.attack_total})</td>
+        <td>${r.mean_ms}</td>
+        <td>${r.p50_ms}</td>
+        <td>${r.p95_ms}</td>
+        <td>${r.p99_ms}</td>
+        <td>${r.chaos_pod_crash_injected ? '<span class="pill warn">Injected</span>' : 'No'}</td>
+      </tr>
+    `).join("") : '<tr><td colspan="9" class="note">No saved benchmark rounds yet.</td></tr>';
+
+    drawCharts(history);
+  }
+
+  function drawCharts(history) {
+    const latSvg = document.getElementById("chart-latency");
+    const rateSvg = document.getElementById("chart-rates");
+    if (!history.length) {
+      const empty = '<text x="230" y="105" text-anchor="middle" fill="#94a3b8" font-size="13">Run benchmark rounds to generate visual charts</text>';
+      latSvg.innerHTML = empty;
+      rateSvg.innerHTML = empty;
+      return;
+    }
+    const recent = history.slice(-10);
+    const maxLat = Math.max(50, ...recent.map(r => Math.max(r.mean_ms, r.p95_ms))) * 1.15;
+    const barSlot = 380 / recent.length;
+
+    let latMarkup = `<line x1="45" y1="165" x2="435" y2="165" stroke="#334155"/>`;
+    let rateMarkup = `<line x1="45" y1="165" x2="435" y2="165" stroke="#334155"/>`;
+    recent.forEach((r, i) => {
+      const x = 52 + i * barSlot;
+      const bw = Math.max(8, Math.min(18, (barSlot - 8) / 2));
+      const hMean = (r.mean_ms / maxLat) * 130;
+      const hP95 = (r.p95_ms / maxLat) * 130;
+      latMarkup += `<rect x="${x}" y="${165 - hMean}" width="${bw}" height="${hMean}" fill="#38bdf8" rx="2"/>`;
+      latMarkup += `<rect x="${x + bw + 2}" y="${165 - hP95}" width="${bw}" height="${hP95}" fill="#a78bfa" rx="2"/>`;
+      latMarkup += `<text x="${x + bw}" y="182" text-anchor="middle" fill="#94a3b8" font-size="10">R${r.round_number}</text>`;
+
+      const hAvail = (r.availability_pct / 100) * 130;
+      const hWaf = (r.waf_block_rate_pct / 100) * 130;
+      rateMarkup += `<rect x="${x}" y="${165 - hAvail}" width="${bw}" height="${hAvail}" fill="#22c55e" rx="2"/>`;
+      rateMarkup += `<rect x="${x + bw + 2}" y="${165 - hWaf}" width="${bw}" height="${hWaf}" fill="#38bdf8" rx="2"/>`;
+      rateMarkup += `<text x="${x + bw}" y="182" text-anchor="middle" fill="#94a3b8" font-size="10">R${r.round_number}</text>`;
+    });
+    latMarkup += `<text x="50" y="20" fill="#38bdf8" font-size="11">■ Mean (ms)</text><text x="140" y="20" fill="#a78bfa" font-size="11">■ P95 (ms)</text>`;
+    rateMarkup += `<text x="50" y="20" fill="#22c55e" font-size="11">■ Availability %</text><text x="155" y="20" fill="#38bdf8" font-size="11">■ WAF Block %</text>`;
+    latSvg.innerHTML = latMarkup;
+    rateSvg.innerHTML = rateMarkup;
+  }
+
+  renderHistory(INITIAL_HISTORY, INITIAL_SUMMARY);
+</script>
+</body>
+</html>
