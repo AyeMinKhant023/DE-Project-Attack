@@ -321,17 +321,27 @@ def inspect_waf_posture(web_acl_name="de-project-web-acl", region=AWS_REGION, lo
 
     try:
         logs_client = boto3.client("logs", region_name=region)
-        events = logs_client.filter_log_events(
+        streams = logs_client.describe_log_streams(
             logGroupName=log_group,
-            limit=12,
-        ).get("events", [])
-        events_sorted = sorted(events, key=lambda e: e.get("timestamp", 0), reverse=True)
+            orderBy="LastEventTime",
+            descending=True,
+            limit=1,
+        ).get("logStreams", [])
+        events = []
+        if streams:
+            events = logs_client.get_log_events(
+                logGroupName=log_group,
+                logStreamName=streams[0]["logStreamName"],
+                limit=18,
+                startFromHead=False,
+            ).get("events", [])
         result["logs"] = [
             {
                 "timestamp": datetime.fromtimestamp(e["timestamp"] / 1000, tz=timezone.utc).strftime("%H:%M:%S UTC"),
                 "message": (e.get("message") or "").strip(),
             }
-            for e in events_sorted[:10]
+            for e in events
+            if (e.get("message") or "").strip()
         ]
     except Exception:
         result["logs"] = []
