@@ -289,6 +289,15 @@
   let driftTimer = null;
   let driftStartedMs = null;
 
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function switchTab(id, btn) {
     document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -331,8 +340,8 @@
     }
     const p = data.probe;
     const badge = p.passed ? '<span class="pill ok">EXPECTED BEHAVIOR</span>' : '<span class="pill bad">ALERT</span>';
-    const podInfo = p.pod_name ? ` &middot; Served by Pod: <code>${p.pod_name}</code>` : "";
-    box.innerHTML = `${badge} <strong>${p.label}</strong><br><span class="note">URL: <code>${p.url}</code> &middot; Outcome: <strong>${p.outcome}</strong> &middot; Latency: <strong>${p.elapsed_ms} ms</strong>${podInfo}</span>`;
+    const podInfo = p.pod_name ? ` &middot; Served by Pod: <code>${escapeHtml(p.pod_name)}</code>` : "";
+    box.innerHTML = `${badge} <strong>${escapeHtml(p.label)}</strong><br><span class="note">URL: <code>${escapeHtml(p.url)}</code> &middot; Outcome: <strong>${escapeHtml(p.outcome)}</strong> &middot; Latency: <strong>${p.elapsed_ms} ms</strong>${podInfo}</span>`;
   }
 
   async function runFullBas() {
@@ -347,16 +356,16 @@
       const data = await res.json();
       const r = data.report;
       document.getElementById("bas-summary").innerHTML =
-        `<span class="pill ${r.passed_count === r.total_count ? 'ok' : 'warn'}">${r.passed_count} / ${r.total_count} Vectors Passed</span> <span class="note">Executed at ${r.timestamp_utc}</span>`;
+        `<span class="pill ${r.passed_count === r.total_count ? 'ok' : 'warn'}">${r.passed_count} / ${r.total_count} Vectors Passed</span> <span class="note">Executed at ${escapeHtml(r.timestamp_utc)}</span>`;
       tbody.innerHTML = r.vectors.map(v => `
         <tr>
-          <td><strong>${v.vector_id}</strong></td>
-          <td>${v.name}</td>
-          <td><code>${v.target}</code></td>
-          <td>${v.expected}</td>
-          <td>${v.observed}</td>
+          <td><strong>${escapeHtml(v.vector_id)}</strong></td>
+          <td>${escapeHtml(v.name)}</td>
+          <td><code>${escapeHtml(v.target)}</code></td>
+          <td>${escapeHtml(v.expected)}</td>
+          <td>${escapeHtml(v.observed)}</td>
           <td>${v.latency_ms} ms</td>
-          <td><span class="pill ${v.status === 'PASSED' ? 'ok' : 'bad'}">${v.status}</span></td>
+          <td><span class="pill ${v.status === 'PASSED' ? 'ok' : 'bad'}">${escapeHtml(v.status)}</span></td>
         </tr>
       `).join("");
     } finally {
