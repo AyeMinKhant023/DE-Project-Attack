@@ -277,6 +277,22 @@ def _find_web_acl(waf_client, web_acl_name):
     return None
 
 
+def _format_log_message(msg):
+    """Compact raw CloudTrail JSON event dumps so key remediation lines stay readable without scrolling."""
+    msg = (msg or "").strip()
+    if msg.startswith("[EVENT RECEIVED] {"):
+        try:
+            payload = json.loads(msg[len("[EVENT RECEIVED] "):])
+            detail = payload.get("detail", {})
+            actor = detail.get("userIdentity", {}).get("arn", "").split("/")[-1] or "aws"
+            event_name = detail.get("eventName", "UpdateWebACL")
+            acl_name = detail.get("requestParameters", {}).get("name", "de-project-web-acl")
+            return f"[EVENT RECEIVED] source=aws.wafv2 event={event_name} webacl={acl_name} actor={actor}"
+        except Exception:
+            pass
+    return msg
+
+
 def inspect_waf_posture(web_acl_name="de-project-web-acl", region=AWS_REGION, log_group="/aws/lambda/de-project-waf-remediate"):
     """Fetch current WAF WebACL rules and recent Phase 7 Lambda remediation logs."""
     result = {
@@ -332,13 +348,13 @@ def inspect_waf_posture(web_acl_name="de-project-web-acl", region=AWS_REGION, lo
             events = logs_client.get_log_events(
                 logGroupName=log_group,
                 logStreamName=streams[0]["logStreamName"],
-                limit=18,
+                limit=12,
                 startFromHead=False,
             ).get("events", [])
         result["logs"] = [
             {
                 "timestamp": datetime.fromtimestamp(e["timestamp"] / 1000, tz=timezone.utc).strftime("%H:%M:%S UTC"),
-                "message": (e.get("message") or "").strip(),
+                "message": _format_log_message(e.get("message")),
             }
             for e in events
             if (e.get("message") or "").strip()

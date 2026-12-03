@@ -400,6 +400,7 @@
     logs.textContent = d.logs.length
       ? d.logs.map(l => `[${l.timestamp}] ${l.message}`).join("\n")
       : "No recent Lambda remediation events recorded yet.";
+    logs.scrollTop = logs.scrollHeight;
     return d;
   }
 
